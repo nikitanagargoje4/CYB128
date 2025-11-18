@@ -1,0 +1,123 @@
+========================================
+FILES TO UPLOAD TO CPANEL - URGENT FIX
+========================================
+
+The error you're seeing is because your cPanel server needs:
+1. Updated PHP files with proper error handling
+2. The job_applications database table
+3. Proper directory structure
+
+STEP-BY-STEP INSTRUCTIONS:
+========================================
+
+STEP 1: Upload These Files to cPanel
+------------------------------------
+Upload these files from your Replit project to the EXACT same paths on cPanel:
+
+Required Files:
+✓ backend/api/job-application.php (UPDATED - fixes the 500 error)
+✓ backend/api/diagnostic.php (NEW - helps diagnose issues)
+✓ backend/api/contact.php (UPDATED - fixes similar issues)
+
+Optional but Recommended:
+✓ backend/config/database.php (handles both MySQL and PostgreSQL)
+
+STEP 2: Run the Diagnostic Script
+---------------------------------
+1. After uploading, visit this URL in your browser:
+   https://www.cybaemtech.com/backend/api/diagnostic.php
+
+2. This will show you what's wrong. You'll see a JSON response like:
+   {
+     "summary": {
+       "overall_status": "NEEDS_ATTENTION" or "READY"
+     },
+     "checks": {
+       ...details of each check...
+     }
+   }
+
+3. Look for any checks with "status": "FAIL"
+
+STEP 3: Create the Database Table
+---------------------------------
+The diagnostic will likely show: "Table 'job_applications' does not exist"
+
+To fix this:
+1. Log into cPanel
+2. Open phpMyAdmin
+3. Select your database
+4. Click the "SQL" tab
+5. Copy and paste this EXACT SQL and click "Go":
+
+```sql
+CREATE TABLE IF NOT EXISTS job_applications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    job_id INT NOT NULL,
+    job_title VARCHAR(255) NOT NULL,
+    applicant_name VARCHAR(255) NOT NULL,
+    applicant_email VARCHAR(255) NOT NULL,
+    applicant_phone VARCHAR(50) DEFAULT NULL,
+    resume_path VARCHAR(500) NOT NULL,
+    resume_original_name VARCHAR(255) NOT NULL,
+    resume_mime_type VARCHAR(100) NOT NULL,
+    resume_size_bytes INT NOT NULL,
+    cover_letter TEXT DEFAULT NULL,
+    source_url VARCHAR(500) DEFAULT NULL,
+    status ENUM('new', 'reviewed', 'archived') DEFAULT 'new',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_job_created (job_id, created_at),
+    INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+STEP 4: Create Upload Directory
+-------------------------------
+Using cPanel File Manager:
+1. Navigate to: backend/uploads/
+2. Create a new folder called: resumes
+3. Set permissions to 755 (right-click → Change Permissions)
+
+Full path should be: backend/uploads/resumes/
+
+STEP 5: Test Again
+-----------------
+1. Run the diagnostic again: https://www.cybaemtech.com/backend/api/diagnostic.php
+2. All checks should show "OK" or "INFO"
+3. If overall_status is "READY", try submitting a job application
+4. It should work now!
+
+TROUBLESHOOTING:
+========================================
+
+If it still doesn't work:
+
+1. Check cPanel Error Logs:
+   - Go to cPanel → Metrics → Errors
+   - Look for recent PHP errors
+   - Share them with me for help
+
+2. Verify .env file exists with correct database credentials:
+   DB_HOST=localhost
+   DB_NAME=your_database_name
+   DB_USER=your_database_user
+   DB_PASSWORD=your_database_password
+   DB_PORT=3306
+
+3. Check that PHPMailer library exists at:
+   backend/lib/PHPMailer/PHPMailer.php
+   backend/lib/PHPMailer/SMTP.php
+   backend/lib/PHPMailer/Exception.php
+
+WHAT WAS FIXED:
+========================================
+✓ Disabled display_errors to prevent HTML output breaking JSON
+✓ Added output buffering to catch stray output
+✓ Created Response helper class for consistent JSON responses
+✓ Added custom error handlers to catch all PHP errors
+✓ Better database connection error handling
+✓ All errors now return valid JSON instead of HTML
+
+This ensures you get proper error messages instead of the
+"Unexpected token '<'" error you were seeing.
